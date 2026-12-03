@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 720" width="1100" height="720" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker>
+    <marker id="pg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker>
+    <marker id="pw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker>
+  </defs>
+  <rect width="1100" height="720" fill="#ffffff"/>
+
+  <text x="40" y="42" font-size="25" font-weight="600" fill="#0f172a">Hybrid Warehouse Robot — power distribution</text>
+  <text x="40" y="68" font-size="14.5" fill="#475569">4S pack feeding four independent branches. Worst-case simultaneous stall draw exceeds 9 A.</text>
+
+  <rect x="420" y="96" width="260" height="66" rx="10" fill="#fef2f2" stroke="#b91c1c" stroke-width="2.4"/>
+  <text x="550" y="124" font-size="17" font-weight="700" text-anchor="middle" fill="#0f172a">4S Li-Po · 6800 mAh · 40C</text>
+  <text x="550" y="146" font-size="12.5" text-anchor="middle" fill="#475569">14.8 V nominal · XT60</text>
+
+  <line x1="550" y1="162" x2="550" y2="196" stroke="#b91c1c" stroke-width="2.6"/>
+  <line x1="150" y1="196" x2="950" y2="196" stroke="#b91c1c" stroke-width="2.6"/>
+  <text x="960" y="192" font-size="12" fill="#b91c1c" font-weight="600">pack rail</text>
+
+  <line x1="150" y1="196" x2="150" y2="250" stroke="#b91c1c" stroke-width="2.2" marker-end="url(#p)"/>
+  <line x1="415" y1="196" x2="415" y2="250" stroke="#b91c1c" stroke-width="2.2" marker-end="url(#p)"/>
+  <line x1="680" y1="196" x2="680" y2="250" stroke="#b91c1c" stroke-width="2.2" marker-end="url(#p)"/>
+  <line x1="950" y1="196" x2="950" y2="250" stroke="#b91c1c" stroke-width="2.2" marker-end="url(#p)"/>
+
+  <!-- 1 PDB -->
+  <rect x="55" y="252" width="190" height="60" rx="9" fill="#ffffff" stroke="#475569" stroke-width="1.8"/>
+  <text x="150" y="277" font-size="13.5" font-weight="600" text-anchor="middle" fill="#0f172a">Power Distribution Board</text>
+  <text x="150" y="296" font-size="11.5" text-anchor="middle" fill="#475569">→ 4 × ESC 30 A → 4 × A2212</text>
+
+  <!-- 2 LM2596 -->
+  <rect x="320" y="252" width="190" height="60" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="415" y="277" font-size="13.5" font-weight="600" text-anchor="middle" fill="#0f172a">LM2596 buck → 12 V</text>
+  <text x="415" y="296" font-size="11.5" text-anchor="middle" fill="#475569">adjustable, set once</text>
+  <line x1="415" y1="312" x2="415" y2="356" stroke="#b91c1c" stroke-width="2.2" marker-end="url(#p)"/>
+  <rect x="320" y="358" width="190" height="60" rx="9" fill="#ffffff" stroke="#15803d" stroke-width="1.8"/>
+  <text x="415" y="383" font-size="13.5" font-weight="600" text-anchor="middle" fill="#0f172a">L298N motor input</text>
+  <text x="415" y="402" font-size="11.5" text-anchor="middle" fill="#475569">4 × 12 V gear motor, ~4.4 A</text>
+  <line x1="415" y1="418" x2="415" y2="460" stroke="#b91c1c" stroke-width="2.2" marker-end="url(#p)"/>
+  <rect x="320" y="462" width="190" height="56" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+  <text x="415" y="486" font-size="13" font-weight="600" text-anchor="middle" fill="#0f172a">ESP32 · 5 V in</text>
+  <text x="415" y="505" font-size="11.5" text-anchor="middle" fill="#475569">from the L298N 5 V regulator</text>
+
+  <!-- 3 UBEC - PROBLEM -->
+  <rect x="585" y="252" width="190" height="60" rx="9" fill="#fef2f2" stroke="#dc2626" stroke-width="2.4"/>
+  <text x="680" y="277" font-size="13.5" font-weight="700" text-anchor="middle" fill="#0f172a">UBEC — 5 V 3 A</text>
+  <text x="680" y="296" font-size="11.5" text-anchor="middle" fill="#b91c1c">dedicated servo rail</text>
+  <line x1="680" y1="312" x2="680" y2="356" stroke="#dc2626" stroke-width="2.2" marker-end="url(#p)"/>
+  <rect x="585" y="358" width="190" height="60" rx="9" fill="#ffffff" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="680" y="383" font-size="13" font-weight="600" text-anchor="middle" fill="#0f172a">2 × MG995</text>
+  <text x="680" y="402" font-size="11.5" text-anchor="middle" fill="#b91c1c">up to 5 A combined stall</text>
+  <text x="680" y="444" font-size="12.5" text-anchor="middle" fill="#b91c1c" font-weight="700">⚠ 5 A DEMAND ON A 3 A SUPPLY</text>
+  <text x="680" y="462" font-size="11.5" text-anchor="middle" fill="#475569">isolated correctly — but under-rated</text>
+
+  <!-- 4 Pixhawk - GOOD -->
+  <rect x="855" y="252" width="200" height="60" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="2.4"/>
+  <text x="955" y="277" font-size="13.5" font-weight="700" text-anchor="middle" fill="#0f172a">Pixhawk Power Module</text>
+  <text x="955" y="296" font-size="11.5" text-anchor="middle" fill="#15803d">dedicated, straight off the pack</text>
+  <line x1="955" y1="312" x2="955" y2="356" stroke="#16a34a" stroke-width="2.2" marker-end="url(#pg)"/>
+  <rect x="855" y="358" width="200" height="60" rx="9" fill="#ffffff" stroke="#16a34a" stroke-width="1.8"/>
+  <text x="955" y="383" font-size="13" font-weight="600" text-anchor="middle" fill="#0f172a">Pixhawk · GPS · buzzer</text>
+  <text x="955" y="402" font-size="11.5" text-anchor="middle" fill="#475569">safety switch · RC receiver</text>
+  <text x="955" y="444" font-size="12.5" text-anchor="middle" fill="#15803d" font-weight="700">✓ DECOUPLED FROM THE DRIVE STAGE</text>
+  <text x="955" y="462" font-size="11.5" text-anchor="middle" fill="#475569">also gives battery telemetry</text>
+
+  <!-- notes -->
+  <rect x="55" y="516" width="1000" height="90" rx="10" fill="#fef2f2" stroke="#fecaca" stroke-width="1.5"/>
+  <text x="79" y="542" font-size="14.5" font-weight="700" fill="#b91c1c">The servo rail is the weak branch</text>
+  <text x="79" y="566" font-size="12.5" fill="#0f172a">Two MG995 stall at roughly 2.5 A each. Against a 5 V 3 A UBEC that is a 5 A demand on a 3 A supply. The failure is a servo brownout under load —</text>
+  <text x="79" y="585" font-size="12.5" fill="#0f172a">the rack stalls or the gripper opens mid-lift and drops the cargo. <tspan font-weight="600">Fit a 5–6 V BEC rated ≥ 6 A.</tspan>  Isolation is already correct; only the rating is wrong.</text>
+
+  <rect x="55" y="620" width="1000" height="66" rx="10" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1.5"/>
+  <text x="79" y="646" font-size="14.5" font-weight="700" fill="#15803d">The flight controller is correctly decoupled</text>
+  <text x="79" y="670" font-size="12.5" fill="#0f172a">The Pixhawk runs from its own power module off the pack, not from the drive rail — so L298N switching transients cannot brown out the flight controller. All grounds commoned.</text>
+</svg>
