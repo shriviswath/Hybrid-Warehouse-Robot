@@ -1,0 +1,279 @@
+% =============================================================================
+%  DRAFT SKELETON -- NO MEASURED DATA YET
+%  Every number that has to come from the bench is a red \TBD{...}. Results,
+%  abstract figures and the discussion are filled only from results/ after
+%  scripts/analyse_robot.py has run on committed data. Do not replace a \TBD
+%  with an estimate.
+%
+%  Build:  cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main
+% =============================================================================
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------------------------------------------------------- draft switches
+\newcommand{\TBD}[1]{\textcolor{red}{[TBD: #1]}}
+\newcommand{\COMMIT}{\TBD{commit hash of the data commit}}
+% O1 outcome. Leave false unless hardware/tests/o1_link_test.csv shows step 8 PASS
+% with a committed .bin of a browser-commanded hover.
+\newif\ifunified
+\unifiedfalse
+\graphicspath{{figs/}{../results/}}
+
+\begin{document}
+
+\title{Design, Integration, and Experimental Evaluation of a Teleoperated Hybrid Ground--Aerial Platform with a Rack-and-Pinion Manipulator for Warehouse Cargo Handling}
+
+\author{
+\IEEEauthorblockN{Shri Viswath C K, Rishav Kamboj, \TBD{author list and order, incl. guide}}
+\IEEEauthorblockA{Department of Electronics and Instrumentation Engineering\\
+SRM Institute of Science and Technology, Kattankulathur, India\\
+\TBD{corresponding e-mail}}
+}
+
+\maketitle
+
+\begin{abstract}
+Warehouse automation usually assigns floor transport, aerial access and object handling to separate machines. We present a single teleoperated platform that combines a four-wheel skid-steer base, a quadrotor, and a one-degree-of-freedom rack-and-pinion lift with a gripper. The ground base and manipulator run on an ESP32 microcontroller that serves a browser interface over its own Wi-Fi access point. Flight runs on a Pixhawk~2.4.8 with ArduCopter.
+\ifunified
+A MAVLink bridge places both modes behind one browser interface.
+\else
+In the evaluated configuration, the ground and aerial channels are operated independently.
+\fi
+We report a bench and flight evaluation with stated sample sizes and confidence intervals. The prototype has an all-up mass of \TBD{mass} and a static thrust-to-weight ratio of \TBD{T/W}. It achieved a pick success rate of \TBD{rate} (95\% Wilson CI \TBD{CI}, $n=\TBD{n}$). The cost of transport was \TBD{J/m} on the ground against \TBD{J/m} in the air. Firmware, raw logs and analysis scripts are openly available.
+\end{abstract}
+
+\begin{IEEEkeywords}
+hybrid aerial--ground robot, mobile manipulation, warehouse logistics, quadrotor, cost of transport, ArduPilot
+\end{IEEEkeywords}
+
+% =============================================================================
+\section{Introduction}
+
+Autonomous mobile robots now carry much of the floor-level transport in warehouses~\cite{fragapane2021amr}, and multirotors are being trialled for inventory scanning~\cite{fernandezcarames2019warehouse,kwon2020warehouse,maghazei2020drones}. The two classes have complementary limits. A ground robot is energy-efficient but cannot pass a blocked aisle or reach an elevated shelf. A multirotor can reach both, but pays a continuous power cost to stay aloft and is rarely equipped to move goods. Picking itself remains a hard manipulation problem even with a fixed base~\cite{correll2018apc}.
+
+Hybrid terrestrial--aerial robots address the mobility half of this gap. They drive when they can and fly when they must, and rolling has been shown to extend range considerably~\cite{kalantari2013hytaq,kalantari2014tro,fan2019hybrid}. Most such platforms carry no manipulator. Aerial manipulators, conversely, handle objects in flight but have no efficient ground mode~\cite{ruggiero2018aerial,ollero2022past}.
+
+This paper reports a low-cost prototype that puts both on one airframe: a skid-steer ground base, a quadrotor, and a rack-and-pinion lift with a gripper. The emphasis is on engineering integration and measured performance, not autonomy. The platform is teleoperated by design. Its contributions are:
+\begin{enumerate}
+  \item The mechanical and electrical design of a co-located hybrid platform built from a commercial quadrotor frame and a 3D-printed driven base and manipulator (Section~\ref{sec:design}).
+  \item An open control architecture with a browser interface, slew-limited actuation and a link-loss failsafe, and an implemented MAVLink bridge to the autopilot
+  \ifunified
+  that was verified in flight
+  \else
+  whose integration status is reported plainly
+  \fi
+  (Section~\ref{sec:control}).
+  \item A repeatable evaluation protocol and its results, covering mass and centre of gravity, static thrust, ground and aerial cost of transport, manipulator calibration, pick-and-place success, mode-transition time and failsafe latency. All results come with sample sizes and uncertainty (Sections~\ref{sec:method}--\ref{sec:results}).
+  \item Public release of firmware, raw logs and analysis code at a fixed commit (Data Availability statement).
+\end{enumerate}
+
+% =============================================================================
+\section{Related Work}\label{sec:related}
+
+\subsection{Hybrid terrestrial--aerial robots}
+HyTAQ placed a quadrotor inside a free-rotating cage so that one set of rotors provides both rolling and flight~\cite{kalantari2013hytaq}. Its later analysis quantified the large range advantage of rolling over flying~\cite{kalantari2014tro}. Morton and Papanikolopoulos built a small wheeled ground--air vehicle~\cite{morton2017small}. Rollocopter and the hybrid mobility work at NASA JPL added energy-aware mode selection over unknown terrain~\cite{sabet2019rollocopter,fan2019hybrid}. More recent platforms repurpose appendages across modes: LEONARDO combines bipedal walking with thrusters~\cite{kim2021leonardo}, and M4 uses wheels that double as rotor ducts~\cite{sihite2023m4}. Others use actively driven wheels on bi-copter or transformable frames~\cite{cao2023doublebee,shi2024mtabot}. Zhang et al.\ survey amphibious ground--aerial vehicles at road scale~\cite{zhang2023amphibious}. Of these, only AirCrab adds a manipulator, an arm on a hybrid aerial--ground base~\cite{cao2024aircrab}.
+
+\subsection{Aerial manipulation}
+Mellinger et al.\ demonstrated grasping and perching from a quadrotor and modelled the inertia change that a grasped payload introduces~\cite{mellinger2011aerial}. Three reviews~\cite{ruggiero2018aerial,khamseh2018aerial,ollero2022past} identify the coupling between arm motion and vehicle attitude as the central difficulty. Proposed answers include lightweight arms, compensation in the controller, and restricting manipulation to phases when the vehicle is landed or perched. The last of these motivates the slew-limited arm policy used here.
+
+\subsection{Warehouse robotics and energetics}
+Mobile robots for intralogistics are well established~\cite{fragapane2021amr}. Warehouse UAVs have so far been used for inventory scanning rather than handling goods~\cite{fernandezcarames2019warehouse,kwon2020warehouse,maghazei2020drones}. The energetic case for a hybrid platform rests on the gap between the cost of hovering and that of rolling~\cite{karydis2017energetics,kalantari2014tro}. We measure this gap directly, on our own platform, at the pack terminals.
+
+% =============================================================================
+\section{System Design}\label{sec:design}
+
+\subsection{Mechanical layout}
+Fig.~\ref{fig:cad} shows the CAD model and Fig.~\ref{fig:proto} the prototype. A commercial quad-X frame kit carries four A2212/13T \SI{1000}{\kilo\volt}-rated motors with 10$\times$4.5-inch propellers, driven by SimonK \SI{30}{\ampere} ESCs. Below it hangs a fully 3D-printed PLA platform with four legs. Each leg ends in a geared DC motor and wheel, so the legs serve as both landing gear and drive. The left pair and the right pair of motors are each wired in parallel to one channel of an L298N bridge, giving skid-steer drive with differential kinematics. The manipulator is a rack driven by an MG995 servo through a pinion, with a second MG995 actuating a parallel gripper at the rack tip. It is cantilevered forward of the rotor centroid. The mass and centre-of-gravity consequences of this layout are measured in Section~\ref{sec:results}. Overall dimensions are \TBD{L$\times$W$\times$H, mm}. The rack stroke is \TBD{mm, from calibration}.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{cad-four-views.jpg}
+\caption{CAD model of the printed base and manipulator: side, front, top and isometric views. The commercial quadrotor frame mounts on the top plate. \TBD{export at 300\,dpi, add a scale bar}}
+\label{fig:cad}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.85\columnwidth]{prototype.jpg}
+\caption{Assembled prototype. \TBD{re-shoot on a plain background with a scale reference}}
+\label{fig:proto}
+\end{figure}
+
+\subsection{Power distribution}
+A 4S \SI{6800}{\milli\ampere\hour} lithium-polymer pack feeds four branches:
+\begin{itemize}
+  \item a distribution board for the ESCs;
+  \item an LM2596 buck converter set to \SI{12}{\volt} for the L298N, whose on-board regulator supplies the ESP32;
+  \item a dedicated \SI{5}{\volt} BEC rated \TBD{A, as tested} for the two servos;
+  \item the Pixhawk power module.
+\end{itemize}
+All grounds are common. Keeping the flight controller on its own supply decouples it from the switching transients of the drive bridge.
+
+\subsection{Electronics and actuation}
+The ground drive uses \SI{1}{\kilo\hertz}, 8-bit PWM. The drive motors are rated \TBD{V; confirm part number}. Because the bridge is fed at \SI{12}{\volt} and drops about \SI{2}{\volt}, the firmware caps duty at 153/255, holding the average motor voltage at or below \SI{6}{\volt}. The servos receive \SI{50}{\hertz} pulses of 0.5--\SI{2.5}{\milli\second}. They are commanded between \ang{180} (rack retracted) and \ang{40} (extended), and between \ang{0} (gripper closed) and \ang{60} (open). Servo angles are open-loop. Section~\ref{sec:results} maps the commanded angle to measured rack displacement.
+
+% =============================================================================
+\section{Control Architecture}\label{sec:control}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize, node distance=4mm and 5mm,
+  blk/.style={draw, rounded corners=1pt, align=center, minimum height=6mm, inner sep=2pt, fill=white},
+  arr/.style={-{Latex[length=1.6mm]}, thick},
+  opt/.style={-{Latex[length=1.6mm]}, thick, dashed}]
+  \node[blk] (ui) {Browser (phone)\\WebSocket, 20\,Hz};
+  \node[blk, below=of ui] (esp) {ESP32\\SoftAP, 50\,Hz loop};
+  \node[blk, below left=5mm and -4mm of esp] (l298) {L298N\\4$\times$ gearmotor};
+  \node[blk, below right=5mm and -4mm of esp] (srv) {2$\times$ MG995\\rack, gripper};
+  \node[blk, right=14mm of ui] (rc) {RC transmitter\\+ receiver};
+  \node[blk, below=of rc] (px) {Pixhawk 2.4.8\\ArduCopter, GPS};
+  \node[blk, below=5mm of px] (esc) {4$\times$ ESC\\4$\times$ BLDC};
+  \draw[arr] (ui) -- (esp);
+  \draw[arr] (esp) -- (l298);
+  \draw[arr] (esp) -- (srv);
+  \draw[arr] (rc) -- (px);
+  \draw[arr] (px) -- (esc);
+  \ifunified
+    \draw[arr] (esp) -- node[above, font=\tiny]{MAVLink} (px);
+  \else
+    \draw[opt] (esp) -- node[above, font=\tiny]{MAVLink (impl.)} (px);
+  \fi
+  \begin{scope}[on background layer]
+    \node[draw=gray, fill=gray!8, rounded corners, fit=(ui)(esp)(l298)(srv), inner sep=3pt,
+          label={[font=\scriptsize\itshape]above:Ground and manipulator}] {};
+    \node[draw=gray, fill=gray!8, rounded corners, fit=(rc)(px)(esc), inner sep=3pt,
+          label={[font=\scriptsize\itshape]above:Aerial}] {};
+  \end{scope}
+\end{tikzpicture}
+\caption{Control architecture.
+\ifunified
+Both modes are commanded from the browser through the MAVLink bridge; the RC link remains as safety override.
+\else
+In the evaluated configuration the two channels are independent; the dashed MAVLink link is implemented in firmware but was not used in the reported tests.
+\fi}
+\label{fig:arch}
+\end{figure}
+
+Fig.~\ref{fig:arch} summarises the architecture. The ESP32 serves a single-page interface over its own Wi-Fi access point. The browser streams stick commands at \SI{20}{\hertz} over a WebSocket. A \SI{50}{\hertz} loop on the ESP32 mixes throttle and steering into left and right duty with a deadband and a duty floor, then slews each output by at most 12 counts per tick. It also moves each servo toward its target at no more than \SI{90}{\degree\per\second}. In the flashed build the arm controls are read-only outside ground mode. The servos are never detached, because the rack back-drives under load.
+
+Attitude, altitude and position control belong entirely to ArduCopter on the Pixhawk. No stabilisation runs on the ESP32. An earlier iteration that ran the flight stack on a second ESP32 was abandoned. Its inertial sensor had no magnetometer, its barometer did not respond, and a Wi-Fi stack sharing a processor with a high-rate attitude loop was judged an unacceptable latency risk.
+
+The ESP32 firmware implements a MAVLink~\cite{koubaa2019mavlink} client with heartbeat, RC-channel override, mode setting, arming and telemetry decoding.
+\ifunified
+With the parameters in the repository, the bridge carried a browser-commanded tethered hover (Section~\ref{sec:results}).
+\else
+During the evaluation the bridge never exchanged a heartbeat with the autopilot. The aircraft was therefore flown from an RC transmitter with Mission Planner as the ground station. The two halves are co-located systems with independent control channels that share a frame and a power source. Closing the link is a parameter and wiring task, discussed in Section~\ref{sec:limits}.
+\fi
+
+\textit{Failsafes.} The ESP32 zeroes the drive command after \SI{400}{\milli\second} without a browser packet. Because the duty then ramps down at the slew limit, the measured time to standstill is longer than the timeout and is reported in Section~\ref{sec:results}. In flight, ArduPilot's radio failsafe and the hardware safety switch apply.
+
+% =============================================================================
+\section{Experimental Methodology}\label{sec:method}
+
+All tests used one prototype in the configuration of Section~\ref{sec:design}. The firmware commit and the flight-controller parameter file are listed in the Data Availability statement. Table~\ref{tab:protocol} lists the tests. Flights took place in \TBD{location; indoor/outdoor, GPS state} at about \SI{1.5}{\metre} altitude in ALT\_HOLD mode, with a safety pilot.
+
+\begin{table}[!t]
+\centering
+\caption{Test protocol}
+\label{tab:protocol}
+\footnotesize
+\begin{tabular}{@{}p{0.27\columnwidth}p{0.08\columnwidth}p{0.55\columnwidth}@{}}
+\toprule
+Test & $n$ & Instrument / metric \\
+\midrule
+Mass, CG & 3 & \SI{1}{\gram} scale; knife-edge balance, arm retracted and extended \\
+Static thrust & 3/level & scale rig, 25--100\% throttle; current, case temp. \\
+Ground runs & 10 & \SI{3}{\metre} track; speed, lateral drift \\
+Ground energy & 5 & inline watt meter, $\geq$\SI{120}{\second} laps; J/m \\
+Rack calibration & 48 & calipers; 8 angles $\times$ 3 $\times$ 2 directions \\
+Pick-and-place & 30 & 3 cargo types $\times$ 10, shuffled order; overhead video \\
+Mode transition & 5+5 & video timestamps \\
+Link-loss failsafe & 10 & 50\,Hz on-board log \\
+Hover & $\geq$5 & DataFlash \texttt{ATT}, \texttt{CTUN}, \texttt{BAT} \\
+Aerial traverse & $\geq$3 & taped 8--10\,m line; DataFlash energy \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textit{Cost of transport.} Ground energy is integrated at the pack terminals with an inline watt meter, so it includes buck-converter and bridge losses. Aerial energy is the integral of pack voltage times current over the traverse window of the flight log. Only flights in which the current sensor carries the ESC current are used. The analysis script rejects any airborne window with a mean current below \SI{3}{\ampere}. Both quantities are divided by the measured distance.
+
+\textit{Statistics.} Continuous metrics are reported as mean $\pm$ sample standard deviation with a two-sided 95\% $t$-interval. Success rates use the Wilson score interval~\cite{brown2001interval}. Ground and aerial cost of transport are compared with Welch's $t$-test. Hover tracking error is the RMS difference between desired and estimated roll and pitch, computed per flight and then averaged across flights. All metrics are produced by one script from the committed raw files, and the script records a SHA-256 hash of every input (Data Availability statement).
+
+% =============================================================================
+\section{Results}\label{sec:results}
+
+\IfFileExists{../results/metrics_table.tex}{%
+  \input{../results/metrics_table.tex}%
+}{%
+  \begin{table}[!t]\centering
+  \caption{Measured performance \TBD{generated by scripts/analyse\_robot.py}}
+  \label{tab:metrics}
+  \fbox{\parbox{0.9\columnwidth}{\centering\textcolor{red}{results/metrics\_table.tex not found:\\no measured data committed yet}}}
+  \end{table}%
+}
+
+\newcommand{\resfig}[3]{%
+  \begin{figure}[!t]\centering
+  \IfFileExists{../results/#1}{\includegraphics[width=\columnwidth]{#1}}%
+    {\fbox{\parbox[c][2.2cm][c]{0.9\columnwidth}{\centering\textcolor{red}{\detokenize{#1} not generated yet}}}}
+  \caption{#2}\label{#3}\end{figure}}
+
+\resfig{fig_thrust_curve.pdf}{Static thrust per motor against throttle (mean $\pm$ SD, $n=3$). Dashed: hover share of the measured all-up mass; dotted: 2:1 share.}{fig:thrust}
+\resfig{fig_hover_attitude.pdf}{Desired and estimated roll and pitch in a representative ALT\_HOLD hover.}{fig:hover}
+\resfig{fig_rack_calibration.pdf}{Rack displacement against commanded servo angle, both approach directions, with least-squares fit.}{fig:rack}
+\resfig{fig_pick_place.pdf}{Pick success rate by cargo type with 95\% Wilson intervals.}{fig:pick}
+\resfig{fig_energy_ground_vs_air.pdf}{Cost of transport on the ground and in the air (log scale).}{fig:energy}
+\resfig{fig_failsafe_event.pdf}{Applied drive duty and link gap around a link-loss event.}{fig:failsafe}
+
+Table~\ref{tab:metrics} collects every measured quantity. \TBD{Write this subsection only from Table~\ref{tab:metrics} once it exists. Cover, in this order: mass and CG shift; T/W and motor current against rating; hover tracking and altitude error; ground speed and drift; rack gain, linearity and hysteresis; pick and place success with CI and dominant failure modes; transition times; failsafe stop time against the 400\,ms timeout; ground versus air J/m with ratio and $p$-value. Every sentence must cite a row of the table or a figure.}
+
+% =============================================================================
+\section{Discussion}\label{sec:discussion}
+
+\TBD{Interpret the results against the design intent. Is the T/W margin adequate for the payloads tested? Does the measured energy ratio support flying only when the ground route is blocked? How large is the CG shift relative to the hover tracking error? Which pick failure modes are mechanical and which come from operator positioning?}
+
+\subsection{Limitations and threats to validity}\label{sec:limits}
+\begin{itemize}
+  \item \emph{Single prototype, single operator.} All results describe one build flown and driven by one operator. Pick success and transition times depend on operator skill and are not separated from it.
+  \item \emph{Teleoperation only.} No perception, localisation or autonomous mode selection is implemented. The energy comparison informs, but does not test, an autonomous mode-selection policy.
+  \item \emph{Integration.}
+  \ifunified
+    The browser-to-autopilot link was verified in a tethered hover only; free-flight use of the bridge was not evaluated.
+  \else
+    Ground and aerial control used separate interfaces. A unified interface is implemented but not demonstrated, and no claim is made for it.
+  \fi
+  \item \emph{Open-loop actuation.} The drive has no encoders and the servos have no position feedback. Placement error therefore includes operator correction.
+  \item \emph{Propulsion configuration.} The A2212 \SI{1000}{\kilo\volt}-rated motor with 10-inch propellers is normally specified for 3S packs. On 4S it may exceed its current rating, which Section~\ref{sec:results} checks with measured current and case temperature.
+  \item \emph{Environment.} \TBD{indoor/outdoor; GPS-denied indoor operation would rule out the position-hold and return modes used outdoors.}
+  \item \emph{Aerial manipulation.} The arm is locked in flight in the evaluated firmware. Manipulation while airborne was not tested.
+\end{itemize}
+
+% =============================================================================
+\section{Conclusion}\label{sec:conclusion}
+\TBD{Three to four sentences: what was built, the two or three headline measured numbers with uncertainty, and the next step (closing the MAVLink link, encoder feedback, aerial manipulation trials).}
+
+% =============================================================================
+\section*{Data Availability}\label{sec:data}
+Firmware, CAD renders, raw test records (CSV), ESP32 serial logs, Pixhawk DataFlash logs, the analysis script and the generated figures are available at \url{https://github.com/shriviswath/Hybrid-Warehouse-Robot}, commit \COMMIT. The file \texttt{results/metrics\_manifest.json} at that commit lists a SHA-256 hash for every input to every reported number. \TBD{if the venue is double-blind, replace with an anonymised mirror}
+
+\section*{Use of AI Tools}
+Claude (Anthropic) was used to draft parts of the firmware's logging and safety code, the data-analysis script, the test templates, and an initial draft of this manuscript. All code was reviewed and run by the authors on the hardware. All data were collected by the authors. The authors take full responsibility for the content. No figure in this paper was generated by an AI image tool. \TBD{confirm against the venue's AI policy and adjust wording}
+
+\section*{Acknowledgment}
+\TBD{guide, department, lender of the RC transmitter, funding if any}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
