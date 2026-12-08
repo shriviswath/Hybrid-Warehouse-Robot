@@ -119,6 +119,13 @@ which one is live from the boot banner on the serial monitor.
 - **The ESP32 stabilises nothing.** Attitude and altitude belong to ArduPilot — see
   [`../docs/01-system-architecture.md`](../docs/01-system-architecture.md).
 
+## Bench-data additions (S1-6, S2-11)
+
+Both `hybridbot` and `hybridbot_fly` now carry the two additions below.
+
+- **TT drive duty cap.** `DRIVE_MOTOR_TT 1` caps `drvMaxDuty` at 153, which is about 6 V average from the 12 V buck through the L298N. The cap also applies to live tuning from the UI. The boot banner prints the cap. If the motors turn out to be 12 V-rated, set `DRIVE_MOTOR_TT 0`.
+- **50 Hz CSV logger** on USB serial, with columns `t_ms,mode,thr,str,dutyL,dutyR,rack_cmd,grip_cmd,quiet_ms`. Capture it with `scripts/capture_serial.py`, and set `CSV_LOG 0` to silence it. Expect the wheels to come to a full stop about 400 ms + up to 260 ms after link loss. The first part is the timeout and the second is the slew ramp-down from duty 153 at 12 counts per 20 ms.
+
 ## Known stale comments
 
 Both builds carry header text from before the Pixhawk — references to "ESP32-A" as the

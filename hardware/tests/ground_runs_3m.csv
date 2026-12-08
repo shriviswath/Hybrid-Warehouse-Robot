@@ -1,0 +1,11 @@
+run_id,direction,drvMaxDuty,pack_rest_V,distance_m,time_s,lateral_drift_cm,surface,serial_log_file,date,notes
+1,fwd,,,3.0,,,,,,
+2,rev,,,3.0,,,,,,
+3,fwd,,,3.0,,,,,,
+4,rev,,,3.0,,,,,,
+5,fwd,,,3.0,,,,,,
+6,rev,,,3.0,,,,,,
+7,fwd,,,3.0,,,,,,
+8,rev,,,3.0,,,,,,
+9,fwd,,,3.0,,,,,,
+10,rev,,,3.0,,,,,,

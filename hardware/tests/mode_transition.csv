@@ -1,0 +1,11 @@
+trial,transition,t_start_s,t_end_s,start_event,end_event,video_file,date,notes
+1,G2A,,,last wheel motion stops,all four skids/wheels leave ground,,,
+2,G2A,,,last wheel motion stops,all four skids/wheels leave ground,,,
+3,G2A,,,last wheel motion stops,all four skids/wheels leave ground,,,
+4,G2A,,,last wheel motion stops,all four skids/wheels leave ground,,,
+5,G2A,,,last wheel motion stops,all four skids/wheels leave ground,,,
+1,A2G,,,touchdown,first wheel motion,,,
+2,A2G,,,touchdown,first wheel motion,,,
+3,A2G,,,touchdown,first wheel motion,,,
+4,A2G,,,touchdown,first wheel motion,,,
+5,A2G,,,touchdown,first wheel motion,,,

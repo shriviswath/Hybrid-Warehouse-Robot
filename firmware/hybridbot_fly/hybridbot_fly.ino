@@ -115,7 +115,25 @@ static const int SRV_US_MIN = 500,   SRV_US_MAX = 2500;
  *   pwmFreqHz   L298N is a Darlington bridge: 500-1000 Hz has the most
  *               low-speed torque, above ~5 kHz it falls away
  * ---------------------------------------------------------------------- */
-int  drvMaxDuty  = 255;
+/* S1-6 -- TT GEARMOTOR PROTECTION -------------------------------------------
+ * The yellow TT gearmotors are rated 3-6 V. The L298N motor input is fed
+ * 12 V from the LM2596 and the bridge drops ~2 V, so 100 % duty puts ~10 V
+ * across the motors. The cap holds the average motor voltage at 6 V:
+ *     cap = 255 * V_MOTOR_MAX / (V_DRIVE_SUPPLY - V_L298N_DROP) = 153
+ * It is enforced at boot AND on live tuning from the UI ('G' command).
+ * If the motor label proves they are 12 V-rated motors, set DRIVE_MOTOR_TT
+ * to 0 and the cap returns to 255. Re-measure V_DRIVE_SUPPLY at the L298N
+ * terminals under load and enter the real value. */
+#ifndef DRIVE_MOTOR_TT
+#define DRIVE_MOTOR_TT 1
+#endif
+static const float V_DRIVE_SUPPLY = 12.0f;   // LM2596 output, volts
+static const float V_L298N_DROP   = 2.0f;    // bipolar bridge drop, volts
+static const float V_MOTOR_MAX    = 6.0f;    // TT gearmotor rating, volts
+static const int   DRV_DUTY_CAP   = DRIVE_MOTOR_TT
+    ? (int)(255.0f * V_MOTOR_MAX / (V_DRIVE_SUPPLY - V_L298N_DROP))
+    : 255;
+int  drvMaxDuty  = DRV_DUTY_CAP;
 int  dutyFloor   = 60;
 int  deadband    = 8;
 int  pwmFreqHz   = 1000;
@@ -496,7 +514,7 @@ static void handleText(const char *msg) {
     /* G,<maxDuty>,<floor>,<deadband>   live drive tuning */
     case 'G': { int a, b, c;
       if (sscanf(msg + 2, "%d,%d,%d", &a, &b, &c) == 3) {
-        drvMaxDuty = clampi(a, 60, 255);
+        drvMaxDuty = clampi(a, 60, DRV_DUTY_CAP);   // S1-6 cap
         dutyFloor  = clampi(b, 0, drvMaxDuty - 10);
         deadband   = clampi(c, 0, 40);
         Serial.printf("[drv] max %d floor %d dead %d\n", drvMaxDuty, dutyFloor, deadband);
@@ -569,6 +587,31 @@ static void sendTelemetry() {
   ws.broadcastTXT(buf);
 }
 
+/* S2-11 -- 50 Hz CSV LOGGER ON USB SERIAL ----------------------------------
+ * One line per 20 ms control tick, at the same instant the outputs are
+ * written:  t_ms,mode,thr,str,dutyL,dutyR,rack_cmd,grip_cmd,quiet_ms
+ *   mode      0 = GROUND, 1 = FLIGHT
+ *   thr,str   last stick command from the browser, -100..100
+ *   dutyL/R   signed duty actually applied (before wiring inversion), 0..cap
+ *   rack/grip commanded servo angle, degrees
+ *   quiet_ms  ms since the last browser packet. The UI streams at 20 Hz, so
+ *             this is the link-gap measure; the drive failsafe trips at 400.
+ * ~40 bytes x 50 Hz = 2 kB/s, well inside 115200 baud. Debug lines start with
+ * '[' and are dropped by scripts/capture_serial.py. Set CSV_LOG 0 to silence. */
+#ifndef CSV_LOG
+#define CSV_LOG 1
+#endif
+#if CSV_LOG
+static const char *CSV_HEADER = "t_ms,mode,thr,str,dutyL,dutyR,rack_cmd,grip_cmd,quiet_ms";
+static void csvLog(uint32_t now) {
+  Serial.printf("%lu,%u,%d,%d,%d,%d,%u,%u,%lu\n",
+                (unsigned long)now, (unsigned)mode,
+                (int)cmdThrottle, (int)cmdSteer, (int)dutyL, (int)dutyR,
+                (unsigned)cmdRack, (unsigned)cmdGrip,
+                (unsigned long)(now - lastPacketMs));
+}
+#endif
+
 /* ========================================================================
  * SETUP / LOOP
  * ===================================================================== */
@@ -579,6 +622,10 @@ void setup() {
   Serial2.begin(MAV_BAUD, SERIAL_8N1, PIN_UART_RX, PIN_UART_TX);
   delay(200);
   Serial.println("\n[boot] ESP32-B master, MAVLink to ESP32-A");
+  Serial.printf("[boot] drive duty cap %d (TT=%d)\n", DRV_DUTY_CAP, DRIVE_MOTOR_TT);
+#if CSV_LOG
+  Serial.println(CSV_HEADER);
+#endif
 
   pwmSetup(PIN_ENA, CH_ENA, pwmFreqHz, DRV_BITS);
   pwmSetup(PIN_ENB, CH_ENB, pwmFreqHz, DRV_BITS);
@@ -643,6 +690,9 @@ void loop() {
     tCtl = now;
     updateDrive();
     updateServos();
+#if CSV_LOG
+    csvLog(now);                        // S2-11
+#endif
   }
 
   if (mode == MODE_FLIGHT && overrideOn && !estop && now - tOvr >= 50) {

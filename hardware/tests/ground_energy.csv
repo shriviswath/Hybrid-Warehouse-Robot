@@ -1,0 +1,6 @@
+run_id,drvMaxDuty,duration_s,distance_m,energy_Wh,mAh_used,avg_V,meter_model,date,notes
+1,,,,,,,,,drive >=120 s; fill energy_Wh OR mAh_used+avg_V
+2,,,,,,,,,drive >=120 s; fill energy_Wh OR mAh_used+avg_V
+3,,,,,,,,,drive >=120 s; fill energy_Wh OR mAh_used+avg_V
+4,,,,,,,,,drive >=120 s; fill energy_Wh OR mAh_used+avg_V
+5,,,,,,,,,drive >=120 s; fill energy_Wh OR mAh_used+avg_V

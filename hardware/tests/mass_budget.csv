@@ -1,0 +1,29 @@
+item,subsystem,qty,m1_g,m2_g,m3_g,scale_model,scale_resolution_g,date,notes
+battery_genx_4s_6800,power,1,,,,,,,
+frame_kit_with_4_motors,aerial,1,,,,,,,
+propellers_1045_with_nuts,aerial,4,,,,,,,weigh all qty together
+esc_simonk_30a,aerial,4,,,,,,,weigh all qty together
+pdb,aerial,1,,,,,,,
+pixhawk_248,aerial,1,,,,,,,
+pixhawk_power_module,aerial,1,,,,,,,
+gps_m8n_with_mast,aerial,1,,,,,,,
+rc_receiver_r8ef,aerial,1,,,,,,,
+buzzer_and_safety_switch,aerial,1,,,,,,,
+drive_gearmotor,ground,4,,,,,,,weigh all qty together
+wheel,ground,4,,,,,,,weigh all qty together
+l298n_hw095,ground,1,,,,,,,
+lm2596_buck,ground,1,,,,,,,
+printed_lower_platform_and_legs,ground,1,,,,,,,
+esp32_devkit,control,1,,,,,,,
+servo_ubec,manipulator,1,,,,,,,
+mg995_servo,manipulator,2,,,,,,,weigh all qty together
+rack,manipulator,1,,,,,,,
+pinions_big_small,manipulator,1,,,,,,,
+rack_supports,manipulator,4,,,,,,,weigh all qty together
+small_racks,manipulator,2,,,,,,,weigh all qty together
+gripper_flaps,manipulator,2,,,,,,,weigh all qty together
+link,manipulator,1,,,,,,,
+wiring_harness,misc,1,,,,,,,
+fasteners,misc,1,,,,,,,
+ALL_UP_arm_retracted,total,1,,,,,,,
+ALL_UP_arm_extended,total,1,,,,,,,
