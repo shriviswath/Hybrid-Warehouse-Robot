@@ -1,0 +1,9 @@
+step,check,pass_condition,result_pass_fail,date,notes
+1,params written + Pixhawk rebooted,"SERIAL2_PROTOCOL=2, SERIAL2_BAUD=115, BRD_SER2_RTSCTS=0, SR2_* set",,,
+2,rxBytes climbing on ESP32 serial,printed every 2 s by hybridbot_fly,,,
+3,rxHeartbeats climbing,autopilot heartbeat parsed,,,
+4,FLIGHT tab leaves NO FC,shows real mode + battery volts,,,
+5,"ARM from browser, props off",Mission Planner Servo Output 1-4 respond to sticks,,,
+6,"phone WiFi off while armed, props off",serial: [fs] override released -> [fs] commanding LAND,,,
+7,transmitter override-kill switch,RCx_OPTION=46 switch stops browser overrides,,,
+8,"tethered hover commanded from browser, RC safety pilot ready",stable ALT_HOLD hover; .bin saved,,,

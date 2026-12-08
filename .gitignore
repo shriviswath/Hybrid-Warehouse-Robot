@@ -52,3 +52,10 @@ graphs/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# ---- Raw test data IS committed: a paper number must trace to its file ----
+# Overrides the flight-log and *.bin rules above for hardware/tests/ only.
+!hardware/tests/logs/
+!hardware/tests/logs/**
+!hardware/tests/serial/
+!hardware/tests/serial/**

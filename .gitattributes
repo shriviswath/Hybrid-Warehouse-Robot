@@ -20,3 +20,5 @@
 
 # Mark firmware as the language GitHub should report, not the HTML inside webui_fly.h
 *.ino linguist-language=C++
+*.BIN   binary
+hardware/tests/logs/*.bin binary

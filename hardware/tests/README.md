@@ -1,5 +1,19 @@
 # Physical test records
 
+**Start with [`BENCH_CHECKLIST.md`](BENCH_CHECKLIST.md).** Fill in the CSVs in this folder, put Pixhawk `.bin` logs in `logs/` and serial captures in `serial/`, then run `python scripts/analyse_robot.py`. The analysis reads the CSVs and nothing else. The tables below are the older free-form templates, kept for notes.
+
+| CSV | Test |
+|---|---|
+| `mass_budget.csv`, `cg_balance.csv` | Mass per item and all-up; CG with the arm retracted and extended |
+| `static_thrust.csv` | Thrust, current and temperature per motor at 25–100 % |
+| `ground_runs_3m.csv`, `ground_energy.csv` | Speed and drift; cost of transport on the ground |
+| `rack_calibration.csv` | Displacement against commanded angle, both approach directions |
+| `pick_place_trials.csv`, `cargo_types.csv` | 30 trials in a fixed shuffled order (seed 20261208) |
+| `mode_transition.csv` | Ground-to-air and air-to-ground transition times |
+| `flights_index.csv` | One row per `.bin` in `logs/` |
+| `o1_link_test.csv` | ESP32 ⇄ Pixhawk link test, see `docs/09` |
+
+
 One file per measurement session. Raw numbers, the conditions, and what was concluded
 — so a result can be trusted later or thrown out for a stated reason.
 
